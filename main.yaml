@@ -1,0 +1,537 @@
+esphome:
+  name: "guition-esp32-s3-4848s040"
+  friendly_name: "4848s040"
+  platformio_options:
+    board_build.flash_mode: "dio"
+    build_flags:
+      - -ULV_USE_OBSERVER
+      - -DLV_USE_OBSERVER=1
+  on_boot:
+    priority: -100 # Ensures LVGL is initialized before running
+    then:
+      - lambda: |-
+          lv_obj_clear_flag(lv_tabview_get_content(id(main_tabview)), LV_OBJ_FLAG_SCROLLABLE);
+  # compile_process_limit: 1
+
+interval:
+  - interval: 5s
+    then:
+      - lvgl.label.update:
+          id: icon_ventilation
+          text: !lambda |-
+            return id(bs_ventilation).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_ventilation
+          text_color: !lambda |-
+            return id(bs_ventilation).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+               
+      - lvgl.label.update:
+          id: icon_tpa1
+          text: !lambda |-
+            return id(bs_tpa1).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_tpa1
+          text_color: !lambda |-
+            return id(bs_tpa1).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+
+      - lvgl.label.update:
+          id: icon_tpa2
+          text: !lambda |-
+            return id(bs_tpa2).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_tpa2
+          text_color: !lambda |-
+            return id(bs_tpa2).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+
+      - lvgl.label.update:
+          id: icon_als13
+          text: !lambda |-
+            return id(bs_als13).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_als13
+          text_color: !lambda |-
+            return id(bs_als13).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+
+      - lvgl.label.update:
+          id: icon_als16
+          text: !lambda |-
+            return id(bs_als16).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_als16
+          text_color: !lambda |-
+            return id(bs_als16).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+      
+      - lvgl.label.update:
+          id: icon_compressor1
+          text: !lambda |-
+            return id(bs_compressor1).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_compressor1
+          text_color: !lambda |-
+            return id(bs_compressor1).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+      
+      - lvgl.label.update:
+          id: icon_compressor2
+          text: !lambda |-
+            return id(bs_compressor2).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_compressor2
+          text_color: !lambda |-
+            return id(bs_compressor2).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+      
+      - lvgl.label.update:
+          id: icon_vent_k_all
+          text: !lambda |-
+            return id(bs_vent_k_all).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_vent_k_all
+          text_color: !lambda |-
+            return id(bs_vent_k_all).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+
+      - lvgl.label.update:
+          id: icon_lighting
+          text: !lambda |-
+            return id(bs_lighting).state ? std::string("\U000F0133") : std::string("\U000F043D");
+
+      - lvgl.widget.update:
+          id: icon_lighting
+          text_color: !lambda |-
+            return id(bs_lighting).state
+              ? lv_color_hex(0x4CAF50)   // green
+              : lv_color_hex(0x8A8A8A);  // grey
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: WARN
+
+api:
+  encryption:
+    key: !secret api_encryption_key 
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+    on_begin: # prevent screen flickering during OTA
+      - light.turn_off:
+          id: display_backlight
+          transition_length: 0s
+      - lambda: "id(display_backlight).loop();"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: esp32-device Fallback Hotspot
+    password: !secret fallback_password
+
+captive_portal:
+
+output:
+  - platform: ledc
+    id: backlight_output
+    pin: GPIO38
+    frequency: 12000Hz
+    min_power: 0.01
+    zero_means_zero: true
+
+light:
+  - platform: monochromatic
+    name: Backlight
+    id: display_backlight
+    output: backlight_output
+    restore_mode: ALWAYS_ON
+    default_transition_length: 1s
+
+spi:
+  - id: lcd_spi
+    clk_pin: GPIO48
+    mosi_pin: GPIO47
+
+i2c:
+  id: touchscreen_bus
+  sda: GPIO19
+  frequency: 400kHz
+  scl:
+    number: 45
+    ignore_strapping_warning: true
+
+display:
+  - platform: st7701s
+    id: tft_display
+    dimensions:
+      width: 480
+      height: 480
+    #    rotation: 270    #uncomment for placement with down-facing USB socket
+    spi_mode: MODE3
+    data_rate: 2MHz
+    color_order: RGB
+    invert_colors: False
+    cs_pin: 39
+    de_pin: 18
+    hsync_pin: 16
+    vsync_pin: 17
+    pclk_pin: 21
+    pclk_frequency: 13MHz
+    pclk_inverted: False
+    hsync_pulse_width: 8
+    hsync_front_porch: 10
+    hsync_back_porch: 20
+    vsync_pulse_width: 8
+    vsync_front_porch: 10
+    vsync_back_porch: 10
+    update_interval: never
+    auto_clear_enabled: false
+    init_sequence:
+      - 1
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x10] # CMD2_BKSEL_BK0
+      - [0xCD, 0x00] # disable MDT flag
+    data_pins:
+      red: [11, 12, 13, 14, 0]
+      green: [8, 20, 3, 46, 9, 10]
+      blue: [4, 5, 6, 7, 15]
+
+touchscreen:
+  - platform: gt911
+    id: tft_touch
+    display: tft_display
+#    transform:     #uncomment for placement with down-facing USB socket
+#      swap_xy: true
+#      mirror_x: true
+
+# ============================================================
+# FONT
+# ============================================================
+font:
+  - file: "fonts/materialdesignicons-webfont.ttf"
+    id: font_icons_48
+    size: 48
+    bpp: 4
+    glyphs: [
+        "\U000F043D", # radiobox-blank (выключено)
+        "\U000F0133", # checkbox-marked-circle (включено)
+      ]
+
+# ============================================================
+# BINARY SENSORS FROM HOME ASSISTANT (READING)
+# ============================================================
+binary_sensor:
+  - platform: homeassistant
+    id: bs_ventilation
+    entity_id: binary_sensor.ventilation_activity_check
+    
+  - platform: homeassistant
+    id: bs_tpa1
+    entity_id: binary_sensor.tpa1_activity_check
+    
+  - platform: homeassistant
+    id: bs_tpa2
+    entity_id: binary_sensor.tpa2_activity_check
+    
+  - platform: homeassistant
+    id: bs_als13
+    entity_id: binary_sensor.als13_activity_check
+    
+  - platform: homeassistant
+    id: bs_als16
+    entity_id: binary_sensor.als16_activity_check
+    
+  - platform: homeassistant
+    id: bs_compressor1
+    entity_id: binary_sensor.compressor_1_activity_check
+  
+  - platform: homeassistant
+    id: bs_compressor2
+    entity_id: binary_sensor.compressor_2_activity_check
+  
+  - platform: homeassistant
+    id: bs_vent_k_all
+    entity_id: binary_sensor.vent_k_all
+
+  - platform: homeassistant
+    id: bs_lighting
+    entity_id: binary_sensor.lighting
+  
+
+  
+# ============================================================
+# LVGL
+# ============================================================
+lvgl:
+  displays:
+    - tft_display
+
+  buffer_size: 25%
+
+  # increase the screen refresh rate
+  update_interval: 16ms
+
+  widgets:
+    - tabview:
+        id: main_tabview
+        position: BOTTOM
+        size: 15%
+        tabs:
+        - name: "Sensors"
+          widgets:
+            - obj:
+                width: 100%
+                height: 100%
+                layout:
+                  type: FLEX
+                  flex_flow: ROW_WRAP
+                pad_all: 10
+                widgets:
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_ventilation
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "Vent"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_tpa1
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "TPA1"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_tpa2
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "TPA2"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_als13
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "ALS13"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_als16
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "ALS16"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_compressor1
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "Compressor 1"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_compressor2
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "Compressor 2"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_vent_k_all
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "Vent-Compressor"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
+                  
+                  - obj:
+                      width: 30%
+                      height: SIZE_CONTENT
+                      pad_all: 8
+                      layout:
+                        type: FLEX
+                        flex_flow: COLUMN
+                        flex_align_main: CENTER
+                        flex_align_cross: CENTER
+                      widgets:
+                        - label:
+                            id: icon_lighting
+                            text: "\U000F043D"
+                            text_font: font_icons_48
+                            width: 100%
+                            text_align: CENTER
+
+                        - label:
+                            text: "Lighting"
+                            text_font: montserrat_14
+                            width: 100%
+                            text_align: CENTER
+                            long_mode: WRAP
